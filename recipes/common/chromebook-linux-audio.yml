@@ -1,5 +1,8 @@
 modules:
   - type: script
     snippets:
-      - "git clone https://github.com/mikaelvz/chromebook-linux-audio.git /tmp/chromebook-linux-audio"
-      - "cd /tmp/chromebook-linux-audio && ./setup-audio --platform cml"
+      - "git clone https://github.com/WeirdTreeThing/chromebook-linux-audio.git /tmp/chromebook-linux-audio"
+      - "git -C /tmp/chromebook-linux-audio checkout 84b700e271145df82ae71d0497af11705a2bb166"
+      - "sed -i 's/^menu$/install_fixes/' /tmp/chromebook-linux-audio/setup-audio"
+      - "cd /tmp/chromebook-linux-audio && ./setup-audio -p cml"
+      - "rm -rf /tmp/chromebook-linux-audio"
