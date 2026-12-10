@@ -1,5 +1,6 @@
 modules:
   - type: dnf
+    no-cache: true
     install:
       packages:
         # Official Discord RPM
