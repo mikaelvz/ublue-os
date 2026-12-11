@@ -1,6 +1,5 @@
 modules:
   - type: dnf
-    no-cache: true
     install:
       packages:
         # Official Visual Studio Code RPM
