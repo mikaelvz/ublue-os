@@ -4,6 +4,7 @@ import json
 import subprocess
 from datetime import datetime
 from functools import cache
+from typing import TypedDict
 
 
 @cache
@@ -51,7 +52,12 @@ PKG = {
     ),
 }
 
-IMAGES = {
+class ImageConfig(TypedDict):
+    image: str
+    deps: list[str]
+
+
+IMAGES: dict[str, ImageConfig] = {
     "recipe-bazzite-gnome.yml": {
         "image": "ghcr.io/mikaelvz/bazzite-gnome:latest",
         "deps": [BASE["bazzite-gnome"], PKG["discord"], PKG["vscode"]],
