@@ -10,6 +10,11 @@ on:
 
   pull_request:
   workflow_dispatch: # allow manually triggering builds
+    inputs:
+      force:
+        description: "Force rebuild of all images"
+        type: boolean
+        default: false
 concurrency:
   # only run one build at a time
   group: ${{ github.workflow }}-${{ github.ref || github.run_id }}
@@ -22,6 +27,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - id: list
+        env:
+          FORCE_BUILD: ${{ inputs.force && '1' || '0' }}
         run: echo "recipes=$(python3 .github/scripts/recipes.py)" >> "$GITHUB_OUTPUT"
 
   bluebuild:

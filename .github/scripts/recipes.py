@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 
 import json
+import os
 import subprocess
 from datetime import datetime
 from functools import cache
@@ -77,10 +78,13 @@ IMAGES: dict[str, ImageConfig] = {
     },
 }
 
+force_build = os.getenv("FORCE_BUILD") == "1"
+
 recipes = [
     recipe
     for recipe, cfg in IMAGES.items()
-    if any(
+    if force_build
+    or any(
         dep_timestamp(dep) > image_created_timestamp(cfg["image"])
         for dep in cfg["deps"]
     )
