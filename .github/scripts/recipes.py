@@ -7,6 +7,9 @@ from functools import cache
 from typing import TypedDict
 
 
+SUBPROCESS_TIMEOUT = 300
+
+
 @cache
 def rpm_build_timestamp(rpm_url: str) -> int:
     """Return the Unix timestamp of an RPM package build."""
@@ -15,6 +18,7 @@ def rpm_build_timestamp(rpm_url: str) -> int:
         capture_output=True,
         text=True,
         check=True,
+        timeout=SUBPROCESS_TIMEOUT,
     )
     return int(result.stdout)
 
@@ -27,6 +31,7 @@ def image_created_timestamp(image: str) -> int:
         capture_output=True,
         text=True,
         check=True,
+        timeout=SUBPROCESS_TIMEOUT,
     )
     created = json.loads(result.stdout)["Created"]
     return int(datetime.fromisoformat(created).timestamp())
