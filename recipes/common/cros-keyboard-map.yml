@@ -26,3 +26,4 @@ modules:
       - "git -C /tmp/cros-keyboard-map checkout 965a6839dcf17627e717dc07bfde0650f882679b"
       - "mkdir -p /etc/libinput"
       - "cp /tmp/cros-keyboard-map/local-overrides.quirks /etc/libinput/local-overrides.quirks"
+      - "rm -rf /tmp/cros-keyboard-map"
