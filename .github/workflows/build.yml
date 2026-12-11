@@ -15,7 +15,17 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref || github.run_id }}
   cancel-in-progress: true
 jobs:
+  recipes-list:
+    runs-on: ubuntu-latest
+    outputs:
+      recipes: ${{ steps.list.outputs.recipes }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: list
+        run: echo "recipes=$(python3 .github/scripts/recipes.py)" >> "$GITHUB_OUTPUT"
+
   bluebuild:
+    needs: recipes-list
     name: Build Custom Image
     runs-on: ubuntu-latest
     permissions:
@@ -25,11 +35,7 @@ jobs:
     strategy:
       fail-fast: false # stop GH from cancelling all matrix builds if one fails
       matrix:
-        recipe:
-          # !! Add your recipes here
-          - recipe-bazzite-gnome.yml
-          - recipe-bluefin-kled.yml
-          - recipe-silverblue-kled.yml
+        recipe: ${{ fromJson(needs.recipes-list.outputs.recipes) }}
     steps:
       # the build is fully handled by the reusable github action
       - name: Build Custom Image
