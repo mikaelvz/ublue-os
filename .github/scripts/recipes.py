@@ -1,10 +1,14 @@
 #!/usr/bin/env python3
 
-from datetime import datetime
 import json
 import subprocess
+from datetime import datetime
+from functools import cache
 
+
+@cache
 def rpm_build_timestamp(rpm_url: str) -> int:
+    """Return the Unix timestamp of an RPM package build."""
     result = subprocess.run(
         ["rpm", "-qp", "--nosignature", "--qf", "%{BUILDTIME}", rpm_url],
         capture_output=True,
@@ -13,9 +17,12 @@ def rpm_build_timestamp(rpm_url: str) -> int:
     )
     return int(result.stdout)
 
-def image_created_timestamp(base_image: str, image_version: str) -> int:
+
+@cache
+def image_created_timestamp(image: str) -> int:
+    """Return the Unix timestamp of an OCI image creation via skopeo."""
     result = subprocess.run(
-        ["skopeo", "inspect", "--no-tags", f"docker://{base_image}:{image_version}"],
+        ["skopeo", "inspect", "--no-tags", f"docker://{image}"],
         capture_output=True,
         text=True,
         check=True,
@@ -23,40 +30,49 @@ def image_created_timestamp(base_image: str, image_version: str) -> int:
     created = json.loads(result.stdout)["Created"]
     return int(datetime.fromisoformat(created).timestamp())
 
-recipes = []
 
-base_bazzite_timestamp = image_created_timestamp("ghcr.io/ublue-os/bazzite-gnome", "stable")
-base_bluefin_timestamp = image_created_timestamp("ghcr.io/ublue-os/bluefin", "stable")
+def dep_timestamp(dep: str) -> int:
+    """Return the timestamp of a dependency (RPM URL or OCI image)."""
+    if dep.startswith("http"):
+        return rpm_build_timestamp(dep)
+    return image_created_timestamp(dep)
 
-bazzite_timestamp = image_created_timestamp("ghcr.io/mikaelvz/bazzite-gnome", "latest")
-bluefin_kled_timestamp = image_created_timestamp("ghcr.io/mikaelvz/bluefin-kled", "latest")
-silverblue_kled_timestamp = image_created_timestamp("ghcr.io/mikaelvz/silverblue-kled", "latest")
 
-discord_timestamp = rpm_build_timestamp("https://discord.com/api/download?platform=linux&format=rpm")
-vscode_timestamp = rpm_build_timestamp("https://code.visualstudio.com/sha/download?build=stable&os=linux-rpm-x64")
+BASE = {
+    "bazzite-gnome": "ghcr.io/ublue-os/bazzite-gnome:stable",
+    "bluefin": "ghcr.io/ublue-os/bluefin:stable",
+}
 
-if base_bazzite_timestamp > bazzite_timestamp:
-    recipes.append("recipe-bazzite-gnome.yml")
+PKG = {
+    "discord": "https://discord.com/api/download?platform=linux&format=rpm",
+    "vscode": (
+        "https://code.visualstudio.com/sha/download"
+        "?build=stable&os=linux-rpm-x64"
+    ),
+}
 
-if base_bluefin_timestamp > bluefin_kled_timestamp:
-    recipes.append("recipe-bluefin-kled.yml")
+IMAGES = {
+    "recipe-bazzite-gnome.yml": {
+        "image": "ghcr.io/mikaelvz/bazzite-gnome:latest",
+        "deps": [BASE["bazzite-gnome"], PKG["discord"], PKG["vscode"]],
+    },
+    "recipe-bluefin-kled.yml": {
+        "image": "ghcr.io/mikaelvz/bluefin-kled:latest",
+        "deps": [BASE["bluefin"], PKG["discord"], PKG["vscode"]],
+    },
+    "recipe-silverblue-kled.yml": {
+        "image": "ghcr.io/mikaelvz/silverblue-kled:latest",
+        "deps": [PKG["discord"], PKG["vscode"]],
+    },
+}
 
-if discord_timestamp > bazzite_timestamp:
-    recipes.append("recipe-bazzite-gnome.yml")
-
-if vscode_timestamp > bazzite_timestamp:
-    recipes.append("recipe-bazzite-gnome.yml")
-
-if discord_timestamp > bluefin_kled_timestamp:
-    recipes.append("recipe-bluefin-kled.yml")
-
-if vscode_timestamp > bluefin_kled_timestamp:
-    recipes.append("recipe-bluefin-kled.yml")
-
-if discord_timestamp > silverblue_kled_timestamp:
-    recipes.append("recipe-silverblue-kled.yml")
-
-if vscode_timestamp > silverblue_kled_timestamp:
-    recipes.append("recipe-silverblue-kled.yml")
+recipes = [
+    recipe
+    for recipe, cfg in IMAGES.items()
+    if any(
+        dep_timestamp(dep) > image_created_timestamp(cfg["image"])
+        for dep in cfg["deps"]
+    )
+]
 
 print(json.dumps(recipes))
