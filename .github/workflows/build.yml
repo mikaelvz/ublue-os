@@ -26,6 +26,7 @@ jobs:
 
   bluebuild:
     needs: recipes-list
+    if: ${{ needs.recipes-list.outputs.recipes != '[]' }}
     name: Build Custom Image
     runs-on: ubuntu-latest
     permissions:
