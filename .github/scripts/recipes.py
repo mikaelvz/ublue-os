@@ -55,6 +55,7 @@ def dep_timestamp(dep: str) -> int:
 BASE = {
     "bazzite-gnome": "ghcr.io/ublue-os/bazzite-gnome:stable",
     "bluefin": "ghcr.io/ublue-os/bluefin:stable",
+    "silverblue": "quay.io/fedora/fedora-silverblue:latest"
 }
 
 PKG = {
@@ -81,7 +82,7 @@ IMAGES: dict[str, ImageConfig] = {
     },
     "recipe-silverblue-kled.yml": {
         "image": "ghcr.io/mikaelvz/silverblue-kled:latest",
-        "deps": [PKG["vscode"]],
+        "deps": [BASE["silverblue"], PKG["vscode"]],
     },
 }
 
