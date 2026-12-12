@@ -25,15 +25,22 @@ def rpm_build_timestamp(rpm_url: str) -> int:
 
 
 @cache
-def image_created_timestamp(image: str) -> int:
-    """Return the Unix timestamp of an OCI image creation via skopeo."""
+def image_created_timestamp(image: str, generated: bool = False) -> int:
+    """Return the Unix timestamp of an OCI image creation via skopeo.
+    If `generated` is True return 0 in case of an error or raise an exception.
+    """
     result = subprocess.run(
         ["skopeo", "inspect", "--no-tags", f"docker://{image}"],
         capture_output=True,
         text=True,
-        check=True,
         timeout=SUBPROCESS_TIMEOUT,
     )
+    if result.returncode != 0:
+        if generated:
+            return 0
+        raise RuntimeError(
+            f"Failed to inspect source image {image}:\n{result.stderr.strip()}"
+        )
     created = json.loads(result.stdout)["Created"]
     return int(datetime.fromisoformat(created).timestamp())
 
@@ -85,7 +92,7 @@ recipes = [
     for recipe, cfg in IMAGES.items()
     if force_build
     or any(
-        dep_timestamp(dep) > image_created_timestamp(cfg["image"])
+        dep_timestamp(dep) > image_created_timestamp(cfg["image"], True)
         for dep in cfg["deps"]
     )
 ]
