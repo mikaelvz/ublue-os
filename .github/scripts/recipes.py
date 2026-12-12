@@ -55,7 +55,7 @@ def dep_timestamp(dep: str) -> int:
 BASE = {
     "bazzite-gnome": "ghcr.io/ublue-os/bazzite-gnome:stable",
     "bluefin": "ghcr.io/ublue-os/bluefin:stable",
-    "silverblue": "quay.io/fedora/fedora-silverblue:latest"
+    "silverblue": "ghcr.io/ublue-os/bluefin:stable"
 }
 
 PKG = {
