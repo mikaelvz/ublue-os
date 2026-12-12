@@ -70,11 +70,11 @@ IMAGES: dict[str, ImageConfig] = {
     },
     "recipe-bluefin-kled.yml": {
         "image": "ghcr.io/mikaelvz/bluefin-kled:latest",
-        "deps": [BASE["bluefin"], PKG["discord"], PKG["vscode"]],
+        "deps": [BASE["bluefin"], PKG["vscode"]],
     },
     "recipe-silverblue-kled.yml": {
         "image": "ghcr.io/mikaelvz/silverblue-kled:latest",
-        "deps": [PKG["discord"], PKG["vscode"]],
+        "deps": [PKG["vscode"]],
     },
 }
 
