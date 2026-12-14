@@ -21,11 +21,16 @@ concurrency:
   cancel-in-progress: true
 jobs:
   recipes-list:
+    name: Recipes List
     runs-on: ubuntu-latest
     outputs:
       recipes: ${{ steps.list.outputs.recipes }}
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      - run: pip install pyyaml
       - id: list
         env:
           FORCE_BUILD: ${{ inputs.force && '1' || '0' }}
