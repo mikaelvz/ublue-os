@@ -5,30 +5,20 @@ import os
 import subprocess
 from datetime import datetime
 from functools import cache
-from typing import TypedDict
+from pathlib import Path
 
+import yaml
 
 SUBPROCESS_TIMEOUT = 300
 
-
-@cache
-def rpm_build_timestamp(rpm_url: str) -> int:
-    """Return the Unix timestamp of an RPM package build."""
-    result = subprocess.run(
-        ["rpm", "-qp", "--nosignature", "--qf", "%{BUILDTIME}", rpm_url],
-        capture_output=True,
-        text=True,
-        check=True,
-        timeout=SUBPROCESS_TIMEOUT,
-    )
-    return int(result.stdout)
+RECIPES_DIR = Path(__file__).resolve().parents[2] / "recipes"
+REGISTRY = f"ghcr.io/{os.getenv('GITHUB_REPOSITORY_OWNER', '').lower()}"
+FORCE_BUILD = os.getenv("FORCE_BUILD") == "1"
 
 
 @cache
 def image_created_timestamp(image: str, generated: bool = False) -> int:
-    """Return the Unix timestamp of an OCI image creation via skopeo.
-    If `generated` is True return 0 in case of an error or raise an exception.
-    """
+    """Return the Unix timestamp of an OCI image with skopeo."""
     result = subprocess.run(
         ["skopeo", "inspect", "--no-tags", f"docker://{image}"],
         capture_output=True,
@@ -45,57 +35,29 @@ def image_created_timestamp(image: str, generated: bool = False) -> int:
     return int(datetime.fromisoformat(created).timestamp())
 
 
-def dep_timestamp(dep: str) -> int:
-    """Return the timestamp of a dependency (RPM URL or OCI image)."""
-    if dep.startswith("http"):
-        return rpm_build_timestamp(dep)
-    return image_created_timestamp(dep)
+def recipes_to_build(recipes_list: list[str]) -> list[str]:
+    recipes: list[str] = []
+
+    for recipe_file in recipes_list:
+        with (RECIPES_DIR / recipe_file).open(encoding="utf-8") as f:
+            recipe = yaml.safe_load(f)
+
+        generated_image = f"{REGISTRY}/{recipe['name']}:latest"
+        source_image = f"{recipe['base-image']}:{recipe['image-version']}"
+        if image_created_timestamp(source_image) > image_created_timestamp(
+            generated_image, generated=True
+        ):
+            recipes.append(recipe_file)
+    return recipes
 
 
-BASE = {
-    "bazzite-gnome": "ghcr.io/ublue-os/bazzite-gnome:stable",
-    "bluefin": "ghcr.io/ublue-os/bluefin:stable",
-    "silverblue": "ghcr.io/ublue-os/bluefin:stable"
-}
-
-PKG = {
-    "discord": "https://discord.com/api/download?platform=linux&format=rpm",
-    "vscode": (
-        "https://code.visualstudio.com/sha/download"
-        "?build=stable&os=linux-rpm-x64"
-    ),
-}
-
-class ImageConfig(TypedDict):
-    image: str
-    deps: list[str]
-
-
-IMAGES: dict[str, ImageConfig] = {
-    "recipe-bazzite-gnome.yml": {
-        "image": "ghcr.io/mikaelvz/bazzite-gnome:latest",
-        "deps": [BASE["bazzite-gnome"], PKG["discord"], PKG["vscode"]],
-    },
-    "recipe-bluefin-kled.yml": {
-        "image": "ghcr.io/mikaelvz/bluefin-kled:latest",
-        "deps": [BASE["bluefin"], PKG["vscode"]],
-    },
-    "recipe-silverblue-kled.yml": {
-        "image": "ghcr.io/mikaelvz/silverblue-kled:latest",
-        "deps": [BASE["silverblue"], PKG["vscode"]],
-    },
-}
-
-force_build = os.getenv("FORCE_BUILD") == "1"
-
-recipes = [
-    recipe
-    for recipe, cfg in IMAGES.items()
-    if force_build
-    or any(
-        dep_timestamp(dep) > image_created_timestamp(cfg["image"], True)
-        for dep in cfg["deps"]
-    )
+recipes_list = [
+    path.name for path in RECIPES_DIR.glob("recipe-*.yml") if path.is_file()
 ]
+
+if FORCE_BUILD:
+    recipes = recipes_list
+else:
+    recipes = recipes_to_build(recipes_list)
 
 print(json.dumps(recipes))
