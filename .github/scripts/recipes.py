@@ -13,6 +13,7 @@ SUBPROCESS_TIMEOUT = 300
 
 RECIPES_DIR = Path(__file__).resolve().parents[2] / "recipes"
 REGISTRY = f"ghcr.io/{os.getenv('GITHUB_REPOSITORY_OWNER', '').lower()}"
+FORCE_BUILD = os.getenv("FORCE_BUILD") == "1"
 
 
 @cache
@@ -40,15 +41,18 @@ recipes_list = [
 
 recipes: list[str] = []
 
-for recipe_file in recipes_list:
-    with (RECIPES_DIR / recipe_file).open(encoding="utf-8") as f:
-        recipe = yaml.safe_load(f)
+if FORCE_BUILD:
+    recipes = recipes_list
+else:
+    for recipe_file in recipes_list:
+        with (RECIPES_DIR / recipe_file).open(encoding="utf-8") as f:
+            recipe = yaml.safe_load(f)
 
-    generated_image = f"{REGISTRY}/{recipe['name']}:latest"
-    source_image = f"{recipe['base-image']}:{recipe['image-version']}"
-    if image_created_timestamp(source_image) > image_created_timestamp(
-        generated_image, generated=True
-    ):
-        recipes.append(recipe_file)
+        generated_image = f"{REGISTRY}/{recipe['name']}:latest"
+        source_image = f"{recipe['base-image']}:{recipe['image-version']}"
+        if image_created_timestamp(source_image) > image_created_timestamp(
+            generated_image, generated=True
+        ):
+            recipes.append(recipe_file)
 
 print(json.dumps(recipes))
