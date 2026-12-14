@@ -35,15 +35,9 @@ def image_created_timestamp(image: str, generated: bool = False) -> int:
     return int(datetime.fromisoformat(created).timestamp())
 
 
-recipes_list = [
-    path.name for path in RECIPES_DIR.glob("recipe-*.yml") if path.is_file()
-]
+def recipes_to_build(recipes_list: list[str]) -> list[str]:
+    recipes: list[str] = []
 
-recipes: list[str] = []
-
-if FORCE_BUILD:
-    recipes = recipes_list
-else:
     for recipe_file in recipes_list:
         with (RECIPES_DIR / recipe_file).open(encoding="utf-8") as f:
             recipe = yaml.safe_load(f)
@@ -54,5 +48,16 @@ else:
             generated_image, generated=True
         ):
             recipes.append(recipe_file)
+    return recipes
+
+
+recipes_list = [
+    path.name for path in RECIPES_DIR.glob("recipe-*.yml") if path.is_file()
+]
+
+if FORCE_BUILD:
+    recipes = recipes_list
+else:
+    recipes = recipes_to_build(recipes_list)
 
 print(json.dumps(recipes))
