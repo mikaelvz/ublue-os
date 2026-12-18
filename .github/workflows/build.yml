@@ -34,7 +34,9 @@ jobs:
       - id: list
         env:
           FORCE_BUILD: ${{ inputs.force && '1' || '0' }}
-        run: echo "recipes=$(python3 .github/scripts/recipes.py)" >> "$GITHUB_OUTPUT"
+        run: |
+          recipes="$(python3 .github/scripts/recipes.py)"
+          echo "recipes=${recipes}" >> "$GITHUB_OUTPUT"
 
   bluebuild:
     needs: recipes-list
