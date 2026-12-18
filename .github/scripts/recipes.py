@@ -12,7 +12,13 @@ import yaml
 SUBPROCESS_TIMEOUT = 300
 
 RECIPES_DIR = Path(__file__).resolve().parents[2] / "recipes"
-REGISTRY = f"ghcr.io/{os.getenv('GITHUB_REPOSITORY_OWNER', '').lower()}"
+
+github_repository_owner = os.environ.get("GITHUB_REPOSITORY_OWNER")
+if not github_repository_owner:
+    raise SystemExit(
+        "Error: GITHUB_REPOSITORY_OWNER environment variable is not set."
+    )
+REGISTRY = f"ghcr.io/{github_repository_owner.lower()}"
 FORCE_BUILD = os.getenv("FORCE_BUILD") == "1"
 
 
