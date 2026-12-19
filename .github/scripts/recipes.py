@@ -27,7 +27,7 @@ class ImageInfo(TypedDict, total=False):
 
 def recipes_yaml(recipes_dir: Path) -> list[str]:
     """Return a list of recipe YAML files in a directory."""
-    return [str(path) for path in recipes_dir.glob("recipe-*.yml")
+    return [path.name for path in recipes_dir.glob("recipe-*.yml")
             if path.is_file()]
 
 
@@ -79,7 +79,7 @@ def recipes_list() -> list[str]:
     recipes: list[str] = []
     for recipe_file in recipe_files:
         """Load the recipe YAML file."""
-        recipe = recipe_info(recipe_file)
+        recipe = recipe_info(f"{RECIPES_DIR}/{recipe_file}")
 
         """Generated and source image names."""
         generated_image = f"{REGISTRY}/{recipe['name']}:latest"
@@ -88,14 +88,14 @@ def recipes_list() -> list[str]:
         """Get generated image info."""
         generated_image_info = skopeo_inspect(generated_image, generated=True)
         if generated_image_info is None:
-            recipes.append(Path(recipe_file).name)
+            recipes.append(recipe_file)
             continue
         labels = generated_image_info.get("Labels") or {}
 
         """Compare base image name."""
         base_image = labels.get("org.opencontainers.image.base.name")
         if base_image != source_image:
-            recipes.append(Path(recipe_file).name)
+            recipes.append(recipe_file)
             continue
 
         """Get source image info."""
@@ -104,7 +104,7 @@ def recipes_list() -> list[str]:
         """Compare base image digest."""
         base_digest = labels.get("org.opencontainers.image.base.digest")
         if base_digest != source_digest:
-            recipes.append(Path(recipe_file).name)
+            recipes.append(recipe_file)
             continue
 
     return recipes
