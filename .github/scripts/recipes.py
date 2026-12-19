@@ -4,6 +4,7 @@ import json
 import os
 import subprocess
 from pathlib import Path
+from typing import TypedDict
 
 import yaml
 
@@ -18,6 +19,11 @@ RECIPES_DIR = Path(__file__).resolve().parents[2] / "recipes"
 FORCE_BUILD = os.getenv("FORCE_BUILD") == "1"
 
 
+class ImageInfo(TypedDict, total=False):
+    Digest: str
+    Labels: dict[str, str] | None
+
+
 def recipes_yaml(recipes_dir: Path) -> list[str]:
     """Return a list of recipe YAML files in a directory."""
     return [str(path) for path in recipes_dir.glob("recipe-*.yml")
@@ -30,7 +36,7 @@ def recipe_info(recipe_file: str) -> dict[str, object]:
         return yaml.safe_load(f)
 
 
-def skopeo_inspect(image: str) -> dict[str, object]:
+def skopeo_inspect(image: str) -> ImageInfo:
     """Run skopeo inspect on an image and return the output as a dictionary."""
     result = subprocess.run(
         ["skopeo", "inspect", "--no-tags", f"docker://{image}"],
@@ -59,7 +65,7 @@ def recipes_list() -> list[str]:
 
         """Get generated image info."""
         generated_image_info = skopeo_inspect(generated_image)
-        labels = generated_image_info.get("Labels", {})
+        labels = generated_image_info.get("Labels") or {}
 
         """Compare base image name."""
         base_image = labels.get("org.opencontainers.image.base.name")
