@@ -103,12 +103,12 @@ def recipes_list() -> list[str]:
 
         """Compare base image digest."""
         base_digest = labels.get("org.opencontainers.image.base.digest")
-        if (base_digest != source_digest):
+        if base_digest != source_digest:
             recipes.append(Path(recipe_file).name)
             continue
 
     return recipes
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     print(json.dumps(recipes_list()))
