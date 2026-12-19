@@ -25,13 +25,23 @@ class ImageInfo(TypedDict, total=False):
     Labels: dict[str, str] | None
 
 
+RecipeInfo = TypedDict(
+    "RecipeInfo",
+    {
+        "name": str,
+        "base-image": str,
+        "image-version": str,
+    },
+)
+
+
 def recipes_yaml(recipes_dir: Path) -> list[str]:
     """Return a list of recipe YAML files in a directory."""
     return [path.name for path in recipes_dir.glob("recipe-*.yml")
             if path.is_file()]
 
 
-def recipe_info(recipe_file: str) -> dict[str, object]:
+def recipe_info(recipe_file: str) -> RecipeInfo:
     """Load the recipe YAML file and return its contents as a dictionary."""
     with (Path(recipe_file)).open(encoding="utf-8") as f:
         return yaml.safe_load(f)
