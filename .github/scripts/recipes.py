@@ -4,7 +4,7 @@ import json
 import os
 import subprocess
 from pathlib import Path
-from typing import TypedDict
+from typing import Literal, TypedDict, overload
 
 import yaml
 
@@ -36,7 +36,21 @@ def recipe_info(recipe_file: str) -> dict[str, object]:
         return yaml.safe_load(f)
 
 
-def skopeo_inspect(image: str) -> ImageInfo:
+@overload
+def skopeo_inspect(
+    image: str, generated: Literal[True]
+) -> ImageInfo | None:
+    ...
+
+
+@overload
+def skopeo_inspect(
+    image: str, generated: Literal[False] = False
+) -> ImageInfo:
+    ...
+
+
+def skopeo_inspect(image: str, generated: bool = False) -> ImageInfo | None:
     """Run skopeo inspect on an image and return the output as a dictionary."""
     result = subprocess.run(
         ["skopeo", "inspect", "--no-tags", f"docker://{image}"],
@@ -44,6 +58,12 @@ def skopeo_inspect(image: str) -> ImageInfo:
         text=True,
         timeout=SUBPROCESS_TIMEOUT,
     )
+    if result.returncode != 0:
+        if generated:
+            return None
+        raise RuntimeError(
+            f"Failed to inspect source image {image}:\n{result.stderr.strip()}"
+        )
     return json.loads(result.stdout)
 
 
@@ -64,7 +84,10 @@ def recipes_list() -> list[str]:
         source_image = f"{recipe['base-image']}:{recipe['image-version']}"
 
         """Get generated image info."""
-        generated_image_info = skopeo_inspect(generated_image)
+        generated_image_info = skopeo_inspect(generated_image, generated=True)
+        if generated_image_info is None:
+            recipes.append(Path(recipe_file).name)
+            continue
         labels = generated_image_info.get("Labels") or {}
 
         """Compare base image name."""
