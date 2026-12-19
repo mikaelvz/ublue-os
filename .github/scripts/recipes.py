@@ -80,4 +80,4 @@ def recipes_list() -> list[str]:
 
 
 if __name__ == '__main__':
-    print(recipes_list())
+    print(json.dumps(recipes_list()))
