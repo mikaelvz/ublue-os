@@ -69,13 +69,13 @@ def skopeo_inspect(image: str, generated: bool = False) -> ImageInfo | None:
 
 def recipes_list() -> list[str]:
     """Return recipes list to build."""
-    recipes_list: list[str] = recipes_yaml(RECIPES_DIR)
+    recipe_files: list[str] = recipes_yaml(RECIPES_DIR)
 
     if FORCE_BUILD:
-        return [Path(recipe).name for recipe in recipes_list]
+        return [Path(recipe).name for recipe in recipe_files]
 
     recipes: list[str] = []
-    for recipe_file in recipes_list:
+    for recipe_file in recipe_files:
         """Load the recipe YAML file."""
         recipe = recipe_info(recipe_file)
 
