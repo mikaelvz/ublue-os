@@ -3,6 +3,7 @@
 import json
 import os
 import subprocess
+from functools import cache
 from pathlib import Path
 from typing import Literal, TypedDict, overload
 
@@ -50,6 +51,7 @@ def skopeo_inspect(
     ...
 
 
+@cache
 def skopeo_inspect(image: str, generated: bool = False) -> ImageInfo | None:
     """Run skopeo inspect on an image and return the output as a dictionary."""
     result = subprocess.run(
