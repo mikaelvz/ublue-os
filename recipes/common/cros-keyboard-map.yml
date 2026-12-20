@@ -22,8 +22,10 @@ modules:
 
   - type: script
     snippets:
-      - "git clone https://github.com/WeirdTreeThing/cros-keyboard-map /tmp/cros-keyboard-map"
-      - "git -C /tmp/cros-keyboard-map checkout 965a6839dcf17627e717dc07bfde0650f882679b"
+      - "mkdir -p /tmp/cros-keyboard-map"
+      - "git -C /tmp/cros-keyboard-map init -q"
+      - "git -C /tmp/cros-keyboard-map fetch -q --depth 1 https://github.com/WeirdTreeThing/cros-keyboard-map.git 965a6839dcf17627e717dc07bfde0650f882679b"
+      - "git -C /tmp/cros-keyboard-map checkout -q FETCH_HEAD"
       - "mkdir -p /etc/libinput"
       - "cp /tmp/cros-keyboard-map/local-overrides.quirks /etc/libinput/local-overrides.quirks"
       - "rm -rf /tmp/cros-keyboard-map"
