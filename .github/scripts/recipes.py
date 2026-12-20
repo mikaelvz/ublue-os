@@ -17,7 +17,7 @@ if not github_repository_owner:
 REGISTRY = f"ghcr.io/{github_repository_owner.lower()}"
 SUBPROCESS_TIMEOUT = 300
 RECIPES_DIR = Path(__file__).resolve().parents[2] / "recipes"
-FORCE_BUILD = os.getenv("FORCE_BUILD") == "1"
+GITHUB_EVENT_NAME = os.environ.get("GITHUB_EVENT_NAME")
 
 
 class ImageInfo(TypedDict, total=False):
@@ -83,7 +83,7 @@ def recipes_list() -> list[str]:
     """Return recipes list to build."""
     recipe_files: list[str] = recipes_yaml(RECIPES_DIR)
 
-    if FORCE_BUILD:
+    if GITHUB_EVENT_NAME != "schedule":
         return [Path(recipe).name for recipe in recipe_files]
 
     recipes: list[str] = []

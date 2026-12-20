@@ -8,11 +8,6 @@ on:
 
   pull_request:
   workflow_dispatch: # allow manually triggering builds
-    inputs:
-      force:
-        description: "Force rebuild of all images"
-        type: boolean
-        default: false
 concurrency:
   # only run one build at a time
   group: ${{ github.workflow }}-${{ github.ref || github.run_id }}
@@ -30,8 +25,6 @@ jobs:
           python-version: "3.x"
       - run: pip install pyyaml
       - id: list
-        env:
-          FORCE_BUILD: ${{ inputs.force && '1' || '0' }}
         run: |
           recipes="$(python3 .github/scripts/recipes.py)"
           echo "recipes=${recipes}" >> "$GITHUB_OUTPUT"
